@@ -5,7 +5,7 @@ Web de **onward tickets**: reservas de vuelo reales y temporales (PNR verificabl
 Responde en español, directo y práctico.
 
 ## Estado actual
-- **En producción:** https://vuelopuente.vercel.app — Vercel, team `jefe007s-projects`, proyecto `vuelopuente` (`prj_HxY30OIjpGG5McWIlQLKDpQ3iiCX`). Código en GitHub: `Jefe007/app-vuelos` (rama `main`). Falta conectar el repo al proyecto de Vercel (Settings → Git) para desplegar con `git push`.
+- **En producción:** https://vuelopuente.vercel.app — Vercel, team `jefe007s-projects`, proyecto `vuelopuente` (`prj_HxY30OIjpGG5McWIlQLKDpQ3iiCX`). Código en GitHub: `Jefe007/app-vuelos` (rama `main`). Conectado a Vercel: cada push a `main` despliega a producción.
 - **Stack:** Next.js 15.5.29 (App Router, JS sin TypeScript), React 19.2, CSS plano en `app/globals.css` con tokens y modo oscuro automático; cuerpo con fuente del sistema y títulos con Bricolage Grotesque (`next/font`). Diseño: señalética de aeropuerto (azul noche + amarillo para la acción principal); la tarjeta de embarque del hero es también el inicio del pedido (`/order?desde=&hacia=`).
 - **Stripe:** cuenta sandbox "Puente Vuela" (`acct_1Uglw3RuZxl3X6AH`, modo prueba). Webhook `we_1UgvF9RuZxl3X6AHccyla8jO` → `/api/stripe-webhook` con eventos `checkout.session.completed` y `checkout.session.async_payment_succeeded`.
 - **Variables de entorno en Vercel (Production):** `STRIPE_WEBHOOK_SECRET` (ya puesta), `SITE_URL` (ya puesta), `STRIPE_SECRET_KEY` (**la pone el usuario a mano**, `sk_test_…`). Para correos: `RESEND_API_KEY`, `EMAIL_FROM` (remitente verificado), `SUPPORT_EMAIL`, `ORDER_NOTIFY_EMAIL`. Duffel: `DUFFEL_ACCESS_TOKEN`. Nunca pedir ni imprimir claves.
@@ -32,7 +32,6 @@ Responde en español, directo y práctico.
 3. Correos: ya programados. Falta crear la cuenta/dominio en Resend y poner las variables de entorno.
 4. Marca definitiva, dominio propio, páginas de términos, privacidad y reembolsos, y el correo de contacto (hoy es `hola@example.com`).
 5. Pasar a modo live en Stripe cuando la cuenta esté activada.
-6. Conectar `Jefe007/app-vuelos` al proyecto de Vercel para desplegar con `git push`.
 
 ## Comandos
 ```bash
