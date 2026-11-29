@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { PRICES, MAX_PAX, calcTotal } from '@/lib/config';
+import { normalizePhone, PHONE_HINT } from '@/lib/phone';
 
 const emptyPerson = { first: '', last: '', nat: '', born: '', gender: '' };
 const STORE_KEY = 'vp-order';
@@ -93,7 +94,7 @@ export default function OrderForm({ initialRound, initialFrom = '', initialTo = 
         }
       }
       if (!/^\S+@\S+\.\S+$/.test(f.email)) return ['Escribe un correo válido. Ahí te llega la reserva.', 'email'];
-      if (!/^\+?[1-9]\d{6,14}$/.test(f.wa.replace(/[^\d+]/g, ''))) return ['Escribe tu teléfono con código de país, por ejemplo +58 412 000 0000.', 'wa'];
+      if (!normalizePhone(f.wa)) return [PHONE_HINT, 'wa'];
     }
     if (step === 3 && !f.terms) return ['Marca la casilla para confirmar que es una reserva temporal.', 'terms'];
     return null;
@@ -195,7 +196,7 @@ export default function OrderForm({ initialRound, initialFrom = '', initialTo = 
               ))}
               <div className="row" style={{ gap: 16 }}>
                 <div className="field"><label htmlFor="email">Correo (aquí llega la reserva)</label><input {...a('email')} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" placeholder="tu@correo.com" value={f.email} onChange={set('email')} maxLength={80} /></div>
-                <div className="field"><label htmlFor="wa">Teléfono o WhatsApp</label><input {...a('wa')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+58 412 000 0000" value={f.wa} onChange={set('wa')} maxLength={25} /></div>
+                <div className="field"><label htmlFor="wa">Teléfono o WhatsApp</label><input {...a('wa')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+58 414 123 4567" value={f.wa} onChange={set('wa')} maxLength={25} /></div>
               </div>
             </>
           )}

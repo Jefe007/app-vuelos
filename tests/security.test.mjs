@@ -43,6 +43,11 @@ test('exige nacimiento, sexo y teléfono internacional', () => {
   assert.ok(parseOrder({ ...good(), people: [{ ...good().people[0], born: day(3) }] }).error);
   assert.ok(parseOrder({ ...good(), people: [{ ...good().people[0], gender: 'x' }] }).error);
   assert.ok(parseOrder({ ...good(), wa: '1234' }).error);
+  // Número sin código de país (caso real: 4147261891 → +4147261891 lo rechazó Duffel)
+  assert.ok(parseOrder({ ...good(), wa: '4147261891' }).error);
+  assert.ok(parseOrder({ ...good(), wa: '04147261891' }).error);
+  assert.equal(parseOrder({ ...good(), wa: '0058 414 726 1891' }).order.wa, '+584147261891');
+  assert.equal(parseOrder({ ...good(), wa: '+1 (415) 555-2671' }).order.wa, '+14155552671');
   assert.equal(parseOrder(good()).order.wa, '+584125550101');
 });
 test('el separador | no puede romper los datos del pasajero', () => assert.ok(!parseOrder({ ...good(), people: [{ ...good().people[0], first: 'Ana | 2000-01-01' }] }).order.people[0].first.includes('|')));
