@@ -26,7 +26,8 @@ test('rechaza regreso antes de la salida y activación después de la salida', (
 test('rechaza fechas con formato inválido', () => assert.ok(parseOrder({ ...good(), dep: '2026-13-45' }).error));
 test('no acepta "true" como texto para booleanos (terms)', () => assert.ok(parseOrder({ ...good(), terms: 'true' }).error));
 test('limita pasajeros a 4 y exige datos de todos', () => {
-  assert.equal(parseOrder({ ...good(), pax: 99 }).error, 'Faltan datos de los pasajeros.');
+  assert.equal(parseOrder({ ...good(), pax: 99 }, 'es').error, 'Faltan datos de los pasajeros.');
+  assert.equal(parseOrder({ ...good(), pax: 99 }, 'en').error, 'Passenger details are missing.');
   assert.equal(parseOrder({ ...good(), pax: -3 }).order.pax, 1);
 });
 test('quita HTML, saltos de línea y caracteres de control', () => {
@@ -112,11 +113,23 @@ test('webhook: firma válida → 200', http, async () => {
   const r = await fetch(BASE + '/api/stripe-webhook', { method: 'POST', headers: { 'stripe-signature': sign(body) }, body });
   assert.equal(r.status, 200);
 });
-test('gracias: sin sesión pagada no dice "pago recibido"', http, async () => {
-  const t = await (await fetch(BASE + '/gracias?session_id=cs_test_inventada1234')).text();
+test('gracias: sin sesión pagada no dice "pago recibido" (es y en)', http, async () => {
+  const t = await (await fetch(BASE + '/es/thanks?session_id=cs_test_inventada1234')).text();
   assert.ok(!t.includes('Pedido recibido'));
-  const t2 = await (await fetch(BASE + '/gracias?session_id=../../v1/customers')).text();
+  const t2 = await (await fetch(BASE + '/es/thanks?session_id=../../v1/customers')).text();
   assert.ok(t2.includes('No encontramos este pedido'));
+  const t3 = await (await fetch(BASE + '/en/thanks?session_id=cs_test_inventada1234')).text();
+  assert.ok(!t3.includes('Order received') && t3.includes('find this order'));
+});
+test('idiomas: / y rutas antiguas redirigen al idioma; 404 en rutas inexistentes', http, async () => {
+  const r = await fetch(BASE + '/', { redirect: 'manual', headers: { 'Accept-Language': 'es-VE,es;q=0.9' } });
+  assert.equal(r.status, 307);
+  assert.match(r.headers.get('location'), /\/es$/);
+  const g = await fetch(BASE + '/gracias?session_id=x', { redirect: 'manual', headers: { 'Accept-Language': 'en-US' } });
+  assert.match(g.headers.get('location'), /\/en\/thanks\?session_id=x$/);
+  assert.equal((await fetch(BASE + '/en/no-existe')).status, 404);
+  const html = await (await fetch(BASE + '/es')).text();
+  assert.ok(html.includes('<html lang="es"') && html.includes('hrefLang="en"') && html.includes('rel="canonical"'));
 });
 test('pedido: parámetros de URL no inyectan HTML', http, async () => {
   const t = await (await fetch(BASE + '/order?desde=%3Cscript%3Ealert(1)%3C/script%3E')).text();

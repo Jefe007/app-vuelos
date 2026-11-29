@@ -1,4 +1,4 @@
-/* VueloPuente — sistema visual
+/* OnwardTicketNow — sistema visual
    Idea: señalética de aeropuerto. Azul noche + amarillo de señalización (el amarillo se reserva
    para la acción principal), y la tarjeta de embarque como elemento memorable.
    Todos los colores son tokens para que el modo oscuro funcione sin tocar componentes. */
@@ -62,6 +62,15 @@ header.top{position:sticky;top:0;z-index:30;background:var(--material);-webkit-b
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
 .logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--font-display),sans-serif;font-weight:750;font-size:1.2rem;letter-spacing:-0.01em}
 .logo:hover{color:var(--ink)}
+.logo-now{color:var(--link)}
+.lang{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--muted);font-size:.92rem;font-weight:500;min-height:40px;padding:0 4px}
+.lang:hover{color:var(--ink)}
+.lang-short{display:none}
+.nav .btn{white-space:nowrap}
+.cta-short{display:none}
+@media (max-width:640px){.lang-full{display:none}.lang-short{display:inline}.nav{gap:12px}}
+@media (max-width:480px){.logo{font-size:1.05rem;gap:8px}.nav .btn{padding:8px 14px}.cta-full{display:none}.cta-short{display:inline}}
+@media (max-width:359px){.lang-head{display:none}}
 .logo-mark{width:30px;height:30px;border-radius:9px;background:var(--sign);display:grid;place-items:center;color:var(--sign-ink)}
 .nav{display:flex;align-items:center;gap:26px}
 .nav a.l{text-decoration:none;color:var(--muted);font-size:.95rem;font-weight:500}
@@ -82,7 +91,7 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
 .pass{position:relative;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid var(--line-soft)}
 .pass-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 24px;background:var(--night);color:#fff;border-radius:var(--r-lg) var(--r-lg) 0 0}
 .pass-head b{font-family:var(--font-display),sans-serif;font-weight:700;font-size:1rem;letter-spacing:.01em}
-.pass-tag{font-size:.8rem;font-weight:600;background:var(--sign);color:var(--sign-ink);padding:4px 10px;border-radius:999px}
+.pass-tag{white-space:nowrap;font-size:.8rem;font-weight:600;background:var(--sign);color:var(--sign-ink);padding:4px 10px;border-radius:999px}
 .pass-body{padding:24px;display:flex;flex-direction:column;gap:18px}
 .pass-route{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end}
 .pass-route .field input{font-family:var(--font-display),sans-serif;font-size:1.25rem;font-weight:650}
