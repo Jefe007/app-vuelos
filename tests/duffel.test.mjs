@@ -36,6 +36,7 @@ test('utilidades: nombres ASCII, teléfono E.164 y edad', () => {
   assert.equal(asciiName('José Peña-Núñez'), 'Jose Pena-Nunez');
   assert.equal(e164('+58 (412) 555-0101'), '+584125550101');
   assert.equal(e164('123'), null);
+  assert.equal(e164('+4147261891'), null);
   assert.equal(ageOn('2000-06-15', '2026-06-14'), 25);
   assert.equal(ageOn('2000-06-15', '2026-06-15'), 26);
 });
