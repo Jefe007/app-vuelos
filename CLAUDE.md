@@ -16,7 +16,9 @@ Responde en español, directo y práctico.
 - `app/order/` — formulario en 3 pasos (ruta → pasajeros → revisar y pagar), con validación y resumen con el total.
 - `app/api/checkout/route.js` — valida los datos y crea una sesión de Stripe Checkout por `fetch` (sin SDK). Los datos del pedido van en `metadata`. Sin `STRIPE_SECRET_KEY` responde 503.
 - `app/api/stripe-webhook/route.js` — verifica la firma (HMAC, sin SDK) y registra `PEDIDO_PAGADO {…}` en los logs de Vercel.
-- `app/gracias/page.js` — confirmación después del pago.
+- `app/gracias/page.js` — confirmación después del pago, con los pasos que siguen; `ClearOrder.js` borra el pedido guardado.
+- El formulario guarda el pedido en `sessionStorage` (`vp-order`) para no perderlo si el usuario cancela en Stripe. En móvil hay una barra fija (`.mbar`) con total y botón principal.
+- Build local en la nube de Claude: `NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt npm run build` (next/font descarga las fuentes de Google).
 
 ## Reglas del negocio (no negociables)
 - Las reservas tienen que ser **reales** (PNR del sistema de la aerolínea). Nunca generar PNR, boletos ni PDFs inventados: eso es falsificación de documentos de viaje.

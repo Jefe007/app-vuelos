@@ -10,6 +10,8 @@ export const metadata = {
   openGraph: { title: 'VueloPuente — Onward ticket con PNR', description: 'Tu prueba de salida en minutos. Desde $14.', type: 'website' },
 };
 
+export const viewport = { themeColor: '#F6F7F9', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
+
 export default function RootLayout({ children }) {
   return (
     <html lang="es" className={`${inter.variable} ${grotesk.variable}`}>

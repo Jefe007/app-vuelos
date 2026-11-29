@@ -147,7 +147,7 @@ export default function Home() {
                 { t: 'Ida y vuelta', p: PRICES.roundTrip, d: 'Ida y regreso en una sola reserva. Ideal para solicitudes de visa.', q: '?tipo=ida-y-vuelta', top: true },
               ].map((x) => (
                 <div key={x.t} className="card" style={{ flex: '1 1 300px', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 16, position: 'relative', border: x.top ? '2px solid var(--accent)' : undefined }}>
-                  {x.top && <span style={{ position: 'absolute', top: -14, left: 28, background: 'var(--accent)', color: '#fff', fontSize: 13, fontWeight: 600, padding: '5px 12px', borderRadius: 999 }}>Más pedido</span>}
+                  {x.top && <span style={{ position: 'absolute', top: -14, left: 28, background: 'var(--accent)', color: '#fff', fontSize: 13, fontWeight: 600, padding: '5px 12px', borderRadius: 999 }}>Ideal para visas</span>}
                   <h3 style={{ fontSize: 22 }}>{x.t}</h3>
                   <div style={{ fontFamily: 'var(--font-grotesk)', fontSize: 48, fontWeight: 700 }}>${x.p}</div>
                   <p style={{ fontSize: 15, color: 'var(--muted)', lineHeight: 1.5 }}>{x.d}</p>
