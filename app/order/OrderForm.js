@@ -13,9 +13,9 @@ function fmtDate(iso) {
   return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export default function OrderForm({ initialRound }) {
+export default function OrderForm({ initialRound, initialFrom = '', initialTo = '' }) {
   const [step, setStep] = useState(1);
-  const [f, setF] = useState({ round: initialRound, from: '', to: '', dep: '', ret: '', act: '', pax: 1, later: false, flex: false, email: '', wa: '', terms: false });
+  const [f, setF] = useState({ round: initialRound, from: initialFrom, to: initialTo, dep: '', ret: '', act: '', pax: 1, later: false, flex: false, email: '', wa: '', terms: false });
   const [people, setPeople] = useState(Array.from({ length: MAX_PAX }, () => ({ ...emptyPerson })));
   const [error, setError] = useState('');
   const [bad, setBad] = useState(''); // id del campo con error
@@ -29,13 +29,13 @@ export default function OrderForm({ initialRound }) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
       if (saved?.f) {
-        setF({ ...saved.f, round: initialRound || saved.f.round, terms: false });
+        setF({ ...saved.f, round: initialRound || saved.f.round, from: initialFrom || saved.f.from, to: initialTo || saved.f.to, terms: false });
         if (Array.isArray(saved.people)) setPeople(saved.people);
         if (saved.step) setStep(Math.min(Math.max(saved.step, 1), 3));
       }
     } catch {}
     setRestored(true);
-  }, [initialRound]);
+  }, [initialRound, initialFrom, initialTo]);
 
   useEffect(() => {
     if (!restored) return;
@@ -127,14 +127,15 @@ export default function OrderForm({ initialRound }) {
       </ol>
 
       <div className="row" style={{ gap: 28, alignItems: 'flex-start' }}>
-        <form id="order-form" noValidate onSubmit={submit} className="card order-card" style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <form id="order-form" noValidate onSubmit={submit} className="card order-card" style={{ flex: '999 1 560px', minWidth: 0 }}>
+          <div key={step} className="step-enter" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           {step === 1 && (
             <>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <h1 ref={headingRef} tabIndex={-1} className="step-h">¿Qué ruta necesitas?</h1>
                 <p style={{ color: 'var(--muted)', lineHeight: 1.5 }}>Pon la salida del país al que llegas. No tiene que ser el vuelo que vas a tomar de verdad.</p>
               </div>
-              <div className="seg" role="group" aria-label="Tipo de reserva">
+              <div className="seg" role="group" aria-label="Tipo de reserva" style={{ '--i': f.round ? 1 : 0 }}>
                 <button type="button" aria-pressed={!f.round} onClick={() => { setF((s) => ({ ...s, round: false })); clearErr(); }}>Solo ida · ${PRICES.oneWay}</button>
                 <button type="button" aria-pressed={f.round} onClick={() => { setF((s) => ({ ...s, round: true })); clearErr(); }}>Ida y vuelta · ${PRICES.roundTrip}</button>
               </div>
@@ -205,36 +206,35 @@ export default function OrderForm({ initialRound }) {
                 <input {...a('terms')} type="checkbox" checked={f.terms} onChange={set('terms')} />
                 <label htmlFor="terms">Entiendo que esto es una <strong>reserva temporal</strong>, no un boleto emitido, que no sirve para volar y que se cancela sola. La aceptación final depende de la aerolínea y de migración.</label>
               </div>
-              <p style={{ fontSize: 14, color: 'var(--soft)' }}>Tarjeta, Apple Pay o Google Pay. Procesado por Stripe.</p>
+              <p className="small">Tarjeta, Apple Pay o Google Pay. Procesado por Stripe.</p>
             </>
           )}
 
-          <div aria-live="polite">{error && <p id="form-error" role="alert" className="err">{error}</p>}</div>
+          </div>
+          <div aria-live="polite" style={{ marginTop: error ? 20 : 0 }}>{error && <p id="form-error" role="alert" className="err">{error}</p>}</div>
 
-          <div className="form-actions">
+          <div className="form-actions" style={{ marginTop: 24 }}>
             {step > 1 ? <button type="button" className="btn btn-ghost" onClick={() => { setStep(step - 1); clearErr(); }}>Atrás</button> : <span />}
             <button type="submit" className="btn btn-primary hide-sm" disabled={loading}>{cta}</button>
           </div>
         </form>
 
-        <aside className="card" aria-label="Resumen del pedido" style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16, padding: 24 }}>
-          <h2 style={{ fontSize: 20 }}>Tu pedido</h2>
-          <div style={{ background: 'var(--ink)', color: '#fff', borderRadius: 14, padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontFamily: 'var(--font-grotesk)', fontSize: 22, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{f.from || 'Origen'}</span>
-            <svg width="32" height="20" viewBox="0 0 40 24" fill="none" stroke="#8FB0FF" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M2 12h34M28 5l8 7-8 7" /></svg>
-            <span style={{ fontFamily: 'var(--font-grotesk)', fontSize: 22, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, textAlign: 'right' }}>{f.to || 'Destino'}</span>
+        <aside className="card" aria-label="Resumen del pedido" style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16, padding: 24, position: 'sticky', top: 20 }}>
+          <h2 style={{ fontSize: '1.2rem' }}>Tu pedido</h2>
+          <div className="summary-route">
+            <span>{f.from || 'Origen'}</span>
+            <svg width="32" height="20" viewBox="0 0 40 24" fill="none" stroke="var(--sign)" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flex: 'none' }}><path d="M2 12h34M28 5l8 7-8 7" /></svg>
+            <span style={{ textAlign: 'right' }}>{f.to || 'Destino'}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 15 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--muted)' }}>{f.round ? 'Ida y vuelta' : 'Solo ida'} × {pax}</span><strong>${base * pax}</strong></div>
-            {f.later && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--muted)' }}>Activar más tarde</span><strong>${PRICES.later * pax}</strong></div>}
-            {f.flex && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--muted)' }}>Cambio flexible</span><strong>${PRICES.flex * pax}</strong></div>}
+            <div className="line-item"><span>{f.round ? 'Ida y vuelta' : 'Solo ida'} × {pax}</span><strong>${base * pax}</strong></div>
+            {f.later && <div className="line-item"><span>Activar más tarde</span><strong>${PRICES.later * pax}</strong></div>}
+            {f.flex && <div className="line-item"><span>Cambio flexible</span><strong>${PRICES.flex * pax}</strong></div>}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '1px solid #EEF0F4', paddingTop: 14 }}>
-            <span style={{ fontWeight: 600 }}>Total</span><span style={{ fontFamily: 'var(--font-grotesk)', fontSize: 30, fontWeight: 700 }}>${total}</span>
-          </div>
-          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: 'var(--muted)' }}>
+          <div className="total"><b>Total</b><b>${total}</b></div>
+          <ul className="ticks">
             {['PNR verificable en la aerolínea', 'Válida 48 h, se cancela sola', 'Sin crear cuenta'].map((t) => (
-              <li key={t} style={{ display: 'flex', gap: 8 }}><span style={{ color: 'var(--ok)', fontWeight: 700 }} aria-hidden="true">✓</span>{t}</li>
+              <li key={t}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>{t}</li>
             ))}
           </ul>
         </aside>
@@ -244,7 +244,7 @@ export default function OrderForm({ initialRound }) {
       <div className="mbar">
         <div>
           <div style={{ fontSize: 13, color: 'var(--soft)' }}>Total · {pax} pasajero{pax > 1 ? 's' : ''}</div>
-          <div style={{ fontFamily: 'var(--font-grotesk)', fontSize: 24, fontWeight: 700 }}>${total}</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 750 }}>${total}</div>
         </div>
         <button type="submit" form="order-form" className="btn btn-primary" disabled={loading} style={{ flex: '1 1 auto', maxWidth: 240 }}>{cta}</button>
       </div>

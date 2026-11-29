@@ -3,16 +3,17 @@ import OrderForm from './OrderForm';
 
 export const metadata = { title: 'Pedir reserva — VueloPuente' };
 
+const clip = (v) => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim().slice(0, 60) : '');
+
 export default async function OrderPage({ searchParams }) {
   const sp = await searchParams;
-  const initialRound = sp?.tipo === 'ida-y-vuelta';
   return (
     <>
-      <header style={{ background: '#fff', borderBottom: '1px solid var(--line)' }}>
-        <div className="wrap" style={{ padding: '14px 24px' }}><Logo /></div>
+      <header className="subhead">
+        <div className="wrap"><Logo /></div>
       </header>
-      <main className="wrap order-main" style={{ maxWidth: 1120, padding: '32px 24px 80px' }}>
-        <OrderForm initialRound={initialRound} />
+      <main className="wrap order-main" style={{ maxWidth: 1120, paddingTop: 28, paddingBottom: 80 }}>
+        <OrderForm initialRound={sp?.tipo === 'ida-y-vuelta'} initialFrom={clip(sp?.desde)} initialTo={clip(sp?.hacia)} />
       </main>
     </>
   );

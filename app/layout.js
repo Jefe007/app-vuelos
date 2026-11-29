@@ -1,8 +1,8 @@
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { Bricolage_Grotesque } from 'next/font/google';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const grotesk = Space_Grotesk({ subsets: ['latin'], weight: ['500', '600', '700'], variable: '--font-grotesk' });
+// Cuerpo con la fuente del sistema (SF en Apple, Segoe en Windows); títulos con Bricolage Grotesque.
+const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display', display: 'swap' });
 
 export const metadata = {
   title: 'VueloPuente — Prueba de salida con PNR verificable',
@@ -10,11 +10,14 @@ export const metadata = {
   openGraph: { title: 'VueloPuente — Onward ticket con PNR', description: 'Tu prueba de salida en minutos. Desde $14.', type: 'website' },
 };
 
-export const viewport = { themeColor: '#F6F7F9', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
+export const viewport = {
+  width: 'device-width', initialScale: 1, viewportFit: 'cover',
+  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#F3F5F8' }, { media: '(prefers-color-scheme: dark)', color: '#07111F' }],
+};
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es" className={`${inter.variable} ${grotesk.variable}`}>
+    <html lang="es" className={display.variable}>
       <body>{children}</body>
     </html>
   );
