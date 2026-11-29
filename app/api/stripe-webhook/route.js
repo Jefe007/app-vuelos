@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import crypto from 'node:crypto';
 import { orderFromSession, sendOrderConfirmation, sendOrderNotification } from '@/lib/email';
+import { fulfillOrder } from '@/lib/fulfill';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // la búsqueda en Duffel puede tardar ~20 s
 
 // Recibe los avisos de Stripe. Verifica la firma con STRIPE_WEBHOOK_SECRET,
 // registra cada pedido pagado en los logs de Vercel y envía los correos de seguimiento.
@@ -39,7 +41,8 @@ export async function POST(req) {
         console.error('EMAIL_ERROR', s.id, e.message);
         return NextResponse.json({ error: 'reintentar' }, { status: 500 }); // Stripe reintentará
       }
-      // Próximo paso: crear aquí la reserva en Duffel (hold order) y llamar a sendPnrEmail(o, { pnr, airline, checkUrl, expiresAt }).
+      // Crear la reserva real en Duffel después de responderle a Stripe (evita su tiempo límite y los reintentos).
+      after(() => fulfillOrder(s.id).catch((e) => console.error('RESERVA_ERROR', s.id, e.message)));
     }
   }
   return NextResponse.json({ received: true });

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PRICES, MAX_PAX, calcTotal } from '@/lib/config';
 
-const emptyPerson = { first: '', last: '', nat: '' };
+const emptyPerson = { first: '', last: '', nat: '', born: '', gender: '' };
 const STORE_KEY = 'vp-order';
 const labels = ['Ruta', 'Pasajeros', 'Revisar y pagar'];
 
@@ -11,6 +11,21 @@ function fmtDate(iso) {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// Sugerencias de aeropuertos (Duffel, vía /api/places). Si Duffel no está activo, no muestra nada.
+function PlaceList({ id, query }) {
+  const [opts, setOpts] = useState([]);
+  useEffect(() => {
+    const q = (query || '').trim();
+    if (q.length < 2 || /\([A-Z]{3}\)$/.test(q)) { setOpts([]); return; }
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/places?q=${encodeURIComponent(q)}`, { signal: ctrl.signal }).then((r) => r.json()).then((d) => setOpts(d.places || [])).catch(() => {});
+    }, 220);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [query]);
+  return <datalist id={id}>{opts.map((p) => <option key={p.code + p.type} value={p.label}>{p.type === 'airport' ? p.name : 'Todos los aeropuertos'}</option>)}</datalist>;
 }
 
 export default function OrderForm({ initialRound, initialFrom = '', initialTo = '' }) {
@@ -30,7 +45,7 @@ export default function OrderForm({ initialRound, initialFrom = '', initialTo = 
       const saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
       if (saved?.f) {
         setF({ ...saved.f, round: initialRound || saved.f.round, from: initialFrom || saved.f.from, to: initialTo || saved.f.to, terms: false });
-        if (Array.isArray(saved.people)) setPeople(saved.people);
+        if (Array.isArray(saved.people)) setPeople(Array.from({ length: MAX_PAX }, (_, i) => ({ ...emptyPerson, ...(saved.people[i] || {}) })));
         if (saved.step) setStep(Math.min(Math.max(saved.step, 1), 3));
       }
     } catch {}
@@ -73,11 +88,12 @@ export default function OrderForm({ initialRound, initialFrom = '', initialTo = 
     if (step === 2) {
       for (let i = 0; i < pax; i++) {
         const p = people[i];
-        for (const [k, name] of [['first', 'el nombre'], ['last', 'el apellido'], ['nat', 'la nacionalidad']]) {
-          if (!p[k].trim()) return [`Falta ${name} del pasajero ${i + 1}.`, `${k}${i}`];
+        for (const [k, name] of [['first', 'el nombre'], ['last', 'el apellido'], ['born', 'la fecha de nacimiento'], ['gender', 'el sexo'], ['nat', 'la nacionalidad']]) {
+          if (!String(p[k] || '').trim()) return [`Falta ${name} del pasajero ${i + 1}.`, `${k}${i}`];
         }
       }
       if (!/^\S+@\S+\.\S+$/.test(f.email)) return ['Escribe un correo válido. Ahí te llega la reserva.', 'email'];
+      if (!/^\+?[1-9]\d{6,14}$/.test(f.wa.replace(/[^\d+]/g, ''))) return ['Escribe tu teléfono con código de país, por ejemplo +58 412 000 0000.', 'wa'];
     }
     if (step === 3 && !f.terms) return ['Marca la casilla para confirmar que es una reserva temporal.', 'terms'];
     return null;
@@ -140,8 +156,8 @@ export default function OrderForm({ initialRound, initialFrom = '', initialTo = 
                 <button type="button" aria-pressed={f.round} onClick={() => { setF((s) => ({ ...s, round: true })); clearErr(); }}>Ida y vuelta · ${PRICES.roundTrip}</button>
               </div>
               <div className="row" style={{ gap: 16 }}>
-                <div className="field"><label htmlFor="from">Desde (ciudad o aeropuerto)</label><input {...a('from')} placeholder="Ej. Bangkok (BKK)" value={f.from} onChange={set('from')} maxLength={60} autoComplete="off" enterKeyHint="next" /></div>
-                <div className="field"><label htmlFor="to">Hacia</label><input {...a('to')} placeholder="Ej. Singapur (SIN)" value={f.to} onChange={set('to')} maxLength={60} autoComplete="off" enterKeyHint="next" /></div>
+                <div className="field"><label htmlFor="from">Desde (ciudad o aeropuerto)</label><input {...a('from')} list="places-from" placeholder="Ej. Bangkok (BKK)" value={f.from} onChange={set('from')} maxLength={60} autoComplete="off" enterKeyHint="next" /><PlaceList id="places-from" query={f.from} /></div>
+                <div className="field"><label htmlFor="to">Hacia</label><input {...a('to')} list="places-to" placeholder="Ej. Singapur (SIN)" value={f.to} onChange={set('to')} maxLength={60} autoComplete="off" enterKeyHint="next" /><PlaceList id="places-to" query={f.to} /></div>
               </div>
               <div className="row" style={{ gap: 16 }}>
                 <div className="field"><label htmlFor="dep">Fecha de salida</label><input {...a('dep')} type="date" min={today} value={f.dep} onChange={set('dep')} /></div>
@@ -171,13 +187,15 @@ export default function OrderForm({ initialRound, initialFrom = '', initialTo = 
                   <div className="row" style={{ gap: 14 }}>
                     <div className="field" style={{ flexBasis: 200 }}><label htmlFor={`first${i}`}>Nombre(s)</label><input {...a(`first${i}`)} autoComplete={i === 0 ? 'given-name' : 'off'} autoCapitalize="words" spellCheck={false} value={p.first} onChange={setPerson(i, 'first')} maxLength={40} /></div>
                     <div className="field" style={{ flexBasis: 200 }}><label htmlFor={`last${i}`}>Apellido(s)</label><input {...a(`last${i}`)} autoComplete={i === 0 ? 'family-name' : 'off'} autoCapitalize="words" spellCheck={false} value={p.last} onChange={setPerson(i, 'last')} maxLength={40} /></div>
+                    <div className="field" style={{ flexBasis: 200 }}><label htmlFor={`born${i}`}>Fecha de nacimiento</label><input {...a(`born${i}`)} type="date" max={today} min="1900-01-01" autoComplete={i === 0 ? 'bday' : 'off'} value={p.born} onChange={setPerson(i, 'born')} /></div>
+                    <div className="field" style={{ flexBasis: 200 }}><label htmlFor={`gender${i}`}>Sexo (como en el pasaporte)</label><select {...a(`gender${i}`)} value={p.gender} onChange={setPerson(i, 'gender')}><option value="">Elige…</option><option value="f">Femenino</option><option value="m">Masculino</option></select></div>
                     <div className="field" style={{ flexBasis: 200 }}><label htmlFor={`nat${i}`}>Nacionalidad</label><input {...a(`nat${i}`)} placeholder="Ej. Venezolana" autoCapitalize="words" value={p.nat} onChange={setPerson(i, 'nat')} maxLength={30} /></div>
                   </div>
                 </fieldset>
               ))}
               <div className="row" style={{ gap: 16 }}>
                 <div className="field"><label htmlFor="email">Correo (aquí llega la reserva)</label><input {...a('email')} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" placeholder="tu@correo.com" value={f.email} onChange={set('email')} maxLength={80} /></div>
-                <div className="field"><label htmlFor="wa">WhatsApp (opcional)</label><input id="wa" type="tel" inputMode="tel" autoComplete="tel" placeholder="+58 412 000 0000" value={f.wa} onChange={set('wa')} maxLength={25} /></div>
+                <div className="field"><label htmlFor="wa">Teléfono o WhatsApp</label><input {...a('wa')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+58 412 000 0000" value={f.wa} onChange={set('wa')} maxLength={25} /></div>
               </div>
             </>
           )}

@@ -10,7 +10,7 @@ import { orderFromSession, _test } from '../lib/email.js';
 const BASE = process.env.BASE_URL || 'http://localhost:3100';
 const SECRET = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_prueba';
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-const good = () => ({ round: false, from: 'Bangkok (BKK)', to: 'Singapur (SIN)', dep: day(5), ret: '', act: '', pax: 1, later: false, flex: false, email: 'ana@correo.com', wa: '', terms: true, people: [{ first: 'Ana', last: 'Pérez', nat: 'Venezolana' }] });
+const good = () => ({ round: false, from: 'Bangkok (BKK)', to: 'Singapur (SIN)', dep: day(5), ret: '', act: '', pax: 1, later: false, flex: false, email: 'ana@correo.com', wa: '+58 412 555 0101', terms: true, people: [{ first: 'Ana', last: 'Pérez', nat: 'Venezolana', born: '1992-04-15', gender: 'f' }] });
 const sign = (body, t = Math.floor(Date.now() / 1000), secret = SECRET) => `t=${t},v1=${crypto.createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}`;
 
 // ---------- Validación del pedido (servidor) ----------
@@ -38,6 +38,14 @@ test('correo: rechaza inyección de cabeceras y formatos raros', () => {
   for (const e of ['a@b', 'a b@c.com', 'a@b.com,c@d.com', 'a@b.com\nbcc:x@y.com', '<a@b.com>', 'x'.repeat(80) + '@a.com']) assert.equal(isEmail(e), false, e);
   assert.equal(isEmail('ana.perez+viaje@correo.co'), true);
 });
+test('exige nacimiento, sexo y teléfono internacional', () => {
+  assert.ok(parseOrder({ ...good(), people: [{ ...good().people[0], born: '' }] }).error);
+  assert.ok(parseOrder({ ...good(), people: [{ ...good().people[0], born: day(3) }] }).error);
+  assert.ok(parseOrder({ ...good(), people: [{ ...good().people[0], gender: 'x' }] }).error);
+  assert.ok(parseOrder({ ...good(), wa: '1234' }).error);
+  assert.equal(parseOrder(good()).order.wa, '+584125550101');
+});
+test('el separador | no puede romper los datos del pasajero', () => assert.ok(!parseOrder({ ...good(), people: [{ ...good().people[0], first: 'Ana | 2000-01-01' }] }).order.people[0].first.includes('|')));
 test('cuerpos que no son objetos', () => { for (const b of [null, [], 'x', 5]) assert.ok(parseOrder(b).error); });
 
 // ---------- Correos ----------
