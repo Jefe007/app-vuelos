@@ -34,6 +34,8 @@ export async function POST(req) {
     if (s.payment_status === 'paid') {
       const o = orderFromSession(s);
       console.log('PEDIDO_PAGADO', JSON.stringify({ session: s.id, email: o.email, total: o.total, moneda: s.currency, ...s.metadata }));
+      // La reserva en Duffel se crea después de responderle a Stripe (evita su tiempo límite). fulfillOrder no duplica reservas.
+      after(() => fulfillOrder(s.id).catch((e) => console.error('RESERVA_ERROR', s.id, e.message)));
       try {
         // Las claves de idempotencia evitan correos duplicados si Stripe reintenta el aviso.
         await Promise.all([sendOrderConfirmation(o), sendOrderNotification(o)]);
@@ -41,8 +43,6 @@ export async function POST(req) {
         console.error('EMAIL_ERROR', s.id, e.message);
         return NextResponse.json({ error: 'reintentar' }, { status: 500 }); // Stripe reintentará
       }
-      // Crear la reserva real en Duffel después de responderle a Stripe (evita su tiempo límite y los reintentos).
-      after(() => fulfillOrder(s.id).catch((e) => console.error('RESERVA_ERROR', s.id, e.message)));
     }
   }
   return NextResponse.json({ received: true });
