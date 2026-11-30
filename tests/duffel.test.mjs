@@ -129,3 +129,20 @@ test('sin token de Duffel no hace nada', async () => {
   assert.equal((await fulfillOrder('cs_test_x')).skipped, 'no_token');
   assert.equal(calls.length, 0);
 });
+
+// Sugerencias en español: Duffel solo entiende inglés.
+import { englishName, placeQueries } from '../lib/place-aliases.js';
+test('traduce nombres de ciudades en español, también a medio escribir', () => {
+  assert.equal(englishName('Londres'), 'london');
+  assert.equal(englishName('londr'), 'london');
+  assert.equal(englishName('Nueva York'), 'new york');
+  assert.equal(englishName('Moscú'), 'moscow');
+  assert.equal(englishName('Bangkok'), null);
+  assert.equal(englishName('Lo'), null);
+  assert.deepEqual(placeQueries('Londres'), ['london', 'Londres']);
+  assert.deepEqual(placeQueries('Bogotá'), ['Bogotá', 'bogota']);
+});
+test('resolvePlace entiende "Londres"', async () => {
+  routes.push([(u) => u.includes('/places/suggestions'), (u) => reply(200, { data: u.includes('query=london') ? [{ iata_code: 'LON', type: 'city', name: 'London' }] : [] })]);
+  assert.equal(await resolvePlace('Londres'), 'LON');
+});
