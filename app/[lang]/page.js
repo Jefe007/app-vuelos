@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import Logo from '../Logo';
+import SiteFooter from '../SiteFooter';
 import LangSwitch from '../LangSwitch';
 import PlaceInput from '../PlaceInput';
-import { BRAND, CANONICAL, CONTACT_EMAIL, PRICES } from '@/lib/config';
+import { BRAND, CANONICAL, CONTACT_EMAIL, LEGAL_NAME, PRICES } from '@/lib/config';
 import { getDict } from '@/lib/i18n';
+import { COUNTRIES } from '@/lib/countries';
+import { ORG_ID, SITE_ID, faqPage, ldJson } from '@/lib/seo';
 
 const Check = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
@@ -18,24 +21,29 @@ const Icon = ({ name }) => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>
 );
 
-// Datos estructurados para Google: el servicio con su precio y las preguntas frecuentes. Sin reseñas ni valoraciones.
+// Datos estructurados: la empresa, el sitio, el servicio con su precio y las preguntas frecuentes. Sin reseñas ni valoraciones.
 function jsonLd(t, lang) {
   const url = `${CANONICAL}/${lang}`;
   return [
     {
-      '@context': 'https://schema.org', '@type': 'Service', name: t.home.serviceName, serviceType: 'Onward ticket', url,
-      provider: { '@type': 'Organization', name: BRAND, url: CANONICAL }, areaServed: 'Worldwide', inLanguage: lang,
+      '@type': 'Organization', '@id': ORG_ID, name: BRAND, legalName: LEGAL_NAME, url: CANONICAL, logo: `${CANONICAL}/logo.png`, email: CONTACT_EMAIL,
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['English', 'Spanish'] },
+    },
+    { '@type': 'WebSite', '@id': SITE_ID, name: BRAND, url: CANONICAL, publisher: { '@id': ORG_ID }, inLanguage: ['en', 'es'] },
+    {
+      '@type': 'Service', name: t.home.serviceName, serviceType: 'Onward ticket', url, description: t.meta.description,
+      provider: { '@id': ORG_ID }, areaServed: 'Worldwide', inLanguage: lang,
       offers: [
         { '@type': 'Offer', name: t.home.prices.plans[0].t, price: String(PRICES.oneWay), priceCurrency: 'USD', url: `${url}/order` },
         { '@type': 'Offer', name: t.home.prices.plans[1].t, price: String(PRICES.roundTrip), priceCurrency: 'USD', url: `${url}/order?type=round-trip` },
       ],
     },
-    {
-      '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang,
-      mainEntity: t.home.faq.items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
-    },
+    faqPage(lang, t.home.faq.items),
   ];
 }
+
+// Los países con página propia salen como enlace; el resto, como etiqueta.
+const pageFor = (lang, name) => COUNTRIES.find((c) => c[lang].chip === name);
 
 export default async function Home({ params }) {
   const { lang } = await params;
@@ -44,7 +52,7 @@ export default async function Home({ params }) {
   const order = `/${lang}/order`;
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(t, lang)).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(jsonLd(t, lang))} />
       <header className="top">
         <div className="wrap">
           <Logo lang={lang} />
@@ -153,7 +161,11 @@ export default async function Home({ params }) {
           <div className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <h2 className="h2" style={{ fontSize: 'clamp(1.6rem,2.6vw,2rem)' }}>{h.countries.title}</h2>
             <p className="lead" style={{ fontSize: '1.05rem' }}>{h.countries.lead}</p>
-            <ul className="chips">{h.countries.list.map((c) => (<li key={c}>{c}</li>))}</ul>
+            <ul className="chips">{h.countries.list.map((c) => {
+              const page = pageFor(lang, c);
+              return (<li key={c}>{page ? <Link href={`/${lang}/onward-ticket/${page.slug}`}>{c}</Link> : c}</li>);
+            })}</ul>
+            <p><Link href={`/${lang}/onward-ticket`}>{t.dest.see}</Link></p>
           </div>
         </section>
 
@@ -177,18 +189,7 @@ export default async function Home({ params }) {
         </section>
       </main>
 
-      <footer className="foot">
-        <div className="wrap row" style={{ justifyContent: 'space-between', gap: 24 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 480 }}>
-            <Logo lang={lang} />
-            <p style={{ lineHeight: 1.55 }}>{h.footer}</p>
-          </div>
-          <nav aria-label={t.nav.footer} style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-            <LangSwitch lang={lang} />
-            <a href={`mailto:${CONTACT_EMAIL}`}>{t.nav.contact}</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} />
     </>
   );
 }

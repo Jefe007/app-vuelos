@@ -33,6 +33,6 @@ export function middleware(req) {
 }
 
 export const config = {
-  // Todo menos la API, los archivos internos de Next y los archivos con extensión (icon.svg, robots.txt, sitemap.xml…)
-  matcher: ['/((?!api/|_next/|.*\\..*).*)'],
+  // Todo menos la API, los archivos internos de Next, apple-icon y los archivos con extensión (icon.svg, robots.txt, llms.txt…)
+  matcher: ['/((?!api/|_next/|apple-icon|.*\\..*).*)'],
 };

@@ -12,7 +12,9 @@ Responde en español, directo y práctico.
 
 ## Estructura
 - **Idiomas:** `lib/i18n/en.js` y `lib/i18n/es.js` tienen todos los textos (web, errores del servidor, Stripe y correos al cliente). Las páginas viven en `app/[lang]/` (`/en`, `/es`, `/{lang}/order`, `/{lang}/thanks`). `middleware.js` manda `/` y las rutas sin idioma al idioma guardado (cookie `lang`) o al del navegador. Para añadir un texto, ponlo en los dos diccionarios.
-- **SEO:** `generateMetadata` con canonical y hreflang (`lib/seo.js`), `app/sitemap.js`, `app/robots.js`, JSON-LD (Service + FAQPage, sin reseñas) en la portada. El dominio canónico está en `CANONICAL` (`lib/config.js`).
+- **SEO e IA:** `pageMeta()` en `lib/seo.js` (título, descripción, canonical/hreflang, Open Graph con imagen) para cada página nueva. Imagen para redes por idioma en `app/[lang]/opengraph-image.js`, `app/apple-icon.js`, `public/logo.png`. `app/sitemap.js` (lastmod = fechas reales en `config.js`/`countries.js`, nunca la del build), `app/robots.js` (permite buscadores y bots de IA, solo bloquea `/api/`), `/llms.txt` (`app/llms.txt/route.js`, se genera con precios, FAQ y destinos). JSON-LD con `@graph` (Organization, WebSite, Service, FAQPage, BreadcrumbList; sin reseñas). El dominio canónico está en `CANONICAL` (`lib/config.js`).
+- **Destinos:** `lib/countries.js` (textos en y es, prudentes y remitiendo a la fuente oficial) → `/{lang}/onward-ticket` y `/{lang}/onward-ticket/{slug}`. Para añadir un país, añádelo ahí (y su `chip` si sale en la portada).
+- **Legales:** `lib/legal.js` → `/{lang}/terms`, `/privacy`, `/refunds`. Son BORRADOR: con `LEGAL_REVIEWED = false` (`config.js`) muestran aviso, llevan noindex y no salen en sitemap ni llms.txt. Empresa: To Bless (`LEGAL_NAME`), San Cristóbal, Táchira, Venezuela; ley de Venezuela. Plazos puestos por defecto (respuesta a reembolsos 2 días hábiles, datos de pasajeros máx. 12 meses): confirmarlos con el dueño.
 - `lib/config.js` — marca, dominio canónico, correo de contacto, precios (solo ida $14, ida y vuelta $21, activar más tarde +$2, cambio flexible +$7, por pasajero, máx. 4) y `calcTotal`. El servidor recalcula el precio; nunca confiar en el navegador.
 - `app/[lang]/page.js` — landing (hero con tarjeta de reserva de ejemplo, cómo funciona, comparativa, confianza, precios, países, FAQ, CTA, footer).
 - `app/[lang]/order/` — formulario en 3 pasos (ruta → pasajeros → revisar y pagar), con validación y resumen con el total. Pide nacimiento, sexo y teléfono internacional porque Duffel los exige.
@@ -30,8 +32,8 @@ Responde en español, directo y práctico.
 
 ## Próximos pasos
 1. **Duffel**: integrado (`lib/duffel.js`, `lib/fulfill.js`, `/api/places`; guía en `DUFFEL.md`), token de prueba puesto. Probar de punta a punta con teléfono +código de país. Antes de live, confirmar con Duffel por escrito que permite holds que nunca se pagan. Plan B: una agencia IATA con GDS.
-2. Correos: ya programados. Falta crear la cuenta/dominio en Resend y poner las variables de entorno.
-3. Páginas de términos, privacidad y reembolsos (en los dos idiomas), y el correo de contacto (hoy es `hola@example.com`, en `CONTACT_EMAIL`). Opcional: `boletodesalida.com` redirigiendo a `/es`.
+2. Correos: Resend activo con dominio verificado. Contacto público `support@onwardticketnow.com` (`CONTACT_EMAIL`), reenviado al Gmail del dueño con ImprovMX (MX y SPF en la raíz del DNS de Vercel; Resend usa `send.` y `resend._domainkey`).
+3. Revisar y completar los textos legales y poner `LEGAL_REVIEWED = true`. Opcional: `boletodesalida.com` redirigiendo a `/es`.
 4. Pasar a modo live en Stripe cuando la cuenta esté activada.
 
 ## Comandos

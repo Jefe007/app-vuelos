@@ -6,7 +6,8 @@ import ClearOrder from './ClearOrder';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
-  return { title: getDict(lang).meta.thanks, robots: { index: false, follow: false } };
+  // Sin canonical ni hreflang: es una página privada con noindex.
+  return { title: getDict(lang).meta.thanks, robots: { index: false, follow: false }, alternates: {} };
 }
 export const dynamic = 'force-dynamic';
 
