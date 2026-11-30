@@ -12,6 +12,7 @@
   "dependencies": {
     "libphonenumber-js": "^1.13.17",
     "next": "15.5.29",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
