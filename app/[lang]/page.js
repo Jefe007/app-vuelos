@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Logo from '../Logo';
 import LangSwitch from '../LangSwitch';
+import PlaceInput from '../PlaceInput';
 import { BRAND, CANONICAL, CONTACT_EMAIL, PRICES } from '@/lib/config';
 import { getDict } from '@/lib/i18n';
 
@@ -74,9 +75,9 @@ export default async function Home({ params }) {
               </div>
               <div className="pass-body">
                 <div className="pass-route">
-                  <div className="field"><label htmlFor="h-from">{h.pass.from}</label><input id="h-from" name="from" placeholder={h.pass.fromPh} maxLength={60} autoComplete="off" /></div>
+                  <div className="field"><label htmlFor="h-from">{h.pass.from}</label><PlaceInput id="h-from" name="from" placeholder={h.pass.fromPh} maxLength={60} allLabel={t.order.allAirports} /></div>
                   <svg className="plane" width="36" height="22" viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 12h34M28 5l8 7-8 7" /></svg>
-                  <div className="field"><label htmlFor="h-to">{h.pass.to}</label><input id="h-to" name="to" placeholder={h.pass.toPh} maxLength={60} autoComplete="off" /></div>
+                  <div className="field"><label htmlFor="h-to">{h.pass.to}</label><PlaceInput id="h-to" name="to" placeholder={h.pass.toPh} maxLength={60} allLabel={t.order.allAirports} /></div>
                 </div>
                 <button type="submit" className="btn btn-primary btn-lg">{h.pass.submit}</button>
               </div>

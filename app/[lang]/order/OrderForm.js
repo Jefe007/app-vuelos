@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PRICES, MAX_PAX, calcTotal } from '@/lib/config';
 import { normalizePhone } from '@/lib/phone';
 import { getDict } from '@/lib/i18n';
+import PlaceInput from '../../PlaceInput';
 
 const emptyPerson = { first: '', last: '', nat: '', born: '', gender: '' };
 const STORE_KEY = 'vp-order';
@@ -12,21 +13,6 @@ function fmtDate(iso, locale) {
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-// Sugerencias de aeropuertos (Duffel, vía /api/places). Si Duffel no está activo, no muestra nada.
-function PlaceList({ id, query, allLabel }) {
-  const [opts, setOpts] = useState([]);
-  useEffect(() => {
-    const q = (query || '').trim();
-    if (q.length < 2 || /\([A-Z]{3}\)$/.test(q)) { setOpts([]); return; }
-    const ctrl = new AbortController();
-    const t = setTimeout(() => {
-      fetch(`/api/places?q=${encodeURIComponent(q)}`, { signal: ctrl.signal }).then((r) => r.json()).then((d) => setOpts(d.places || [])).catch(() => {});
-    }, 220);
-    return () => { clearTimeout(t); ctrl.abort(); };
-  }, [query]);
-  return <datalist id={id}>{opts.map((p) => <option key={p.code + p.type} value={p.label}>{p.type === 'airport' ? p.name : allLabel}</option>)}</datalist>;
 }
 
 export default function OrderForm({ lang, initialRound, initialFrom = '', initialTo = '' }) {
@@ -73,6 +59,7 @@ export default function OrderForm({ lang, initialRound, initialFrom = '', initia
 
   const clearErr = () => { setError(''); setBad(''); };
   const set = (k) => (e) => { const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; setF((s) => ({ ...s, [k]: v })); clearErr(); };
+  const setVal = (k) => (v) => { setF((s) => ({ ...s, [k]: v })); clearErr(); };
   const setPerson = (i, k) => (e) => { const v = e.target.value; setPeople((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p))); clearErr(); };
 
   const pax = Number(f.pax) || 1;
@@ -160,8 +147,8 @@ export default function OrderForm({ lang, initialRound, initialFrom = '', initia
                 <button type="button" aria-pressed={f.round} onClick={() => { setF((s) => ({ ...s, round: true })); clearErr(); }}>{T.s1.round} · ${PRICES.roundTrip}</button>
               </div>
               <div className="row" style={{ gap: 16 }}>
-                <div className="field"><label htmlFor="from">{T.s1.from}</label><input {...a('from')} list="places-from" placeholder={T.s1.fromPh} value={f.from} onChange={set('from')} maxLength={60} autoComplete="off" enterKeyHint="next" /><PlaceList id="places-from" query={f.from} allLabel={T.allAirports} /></div>
-                <div className="field"><label htmlFor="to">{T.s1.to}</label><input {...a('to')} list="places-to" placeholder={T.s1.toPh} value={f.to} onChange={set('to')} maxLength={60} autoComplete="off" enterKeyHint="next" /><PlaceList id="places-to" query={f.to} allLabel={T.allAirports} /></div>
+                <div className="field"><label htmlFor="from">{T.s1.from}</label><PlaceInput {...a('from')} placeholder={T.s1.fromPh} value={f.from} onValue={setVal('from')} maxLength={60} enterKeyHint="next" allLabel={T.allAirports} /></div>
+                <div className="field"><label htmlFor="to">{T.s1.to}</label><PlaceInput {...a('to')} placeholder={T.s1.toPh} value={f.to} onValue={setVal('to')} maxLength={60} enterKeyHint="next" allLabel={T.allAirports} /></div>
               </div>
               <div className="row" style={{ gap: 16 }}>
                 <div className="field"><label htmlFor="dep">{T.s1.dep}</label><input {...a('dep')} type="date" min={today} value={f.dep} onChange={set('dep')} /></div>
