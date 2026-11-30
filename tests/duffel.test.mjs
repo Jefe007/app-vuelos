@@ -92,7 +92,11 @@ test('flujo completo: pago → hold en Duffel → PNR guardado en Stripe → cor
   const mails = calls.filter((c) => c.url.includes('api.resend.com'));
   assert.equal(mails.length, 2);
   assert.match(mails[0].body.subject, /RZPNX8/);
+  const [att] = mails[0].body.attachments;
+  assert.equal(att.filename, 'reserva-RZPNX8.pdf', 'PDF en el idioma del cliente');
+  assert.equal(Buffer.from(att.content, 'base64').subarray(0, 5).toString(), '%PDF-');
   assert.ok(mails[1].body.scheduled_at, 'recordatorio programado');
+  assert.equal(mails[1].body.attachments, undefined, 'el recordatorio no lleva PDF');
 });
 
 test('no crea una segunda reserva si el pedido ya tiene una', async () => {
