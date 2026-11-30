@@ -24,7 +24,7 @@ export async function generateMetadata({ params }) {
       title: t.meta.ogTitle, description: t.meta.ogDescription, type: 'website', siteName: BRAND,
       url: `/${lang}`, locale: t.ogLocale, alternateLocale: LOCALES.filter((l) => l !== lang).map((l) => getDict(l).ogLocale),
     },
-    twitter: { card: 'summary', title: t.meta.ogTitle, description: t.meta.ogDescription },
+    twitter: { card: 'summary_large_image', title: t.meta.ogTitle, description: t.meta.ogDescription },
   };
 }
 

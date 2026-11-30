@@ -2,12 +2,12 @@ import Logo from '../../Logo';
 import LangSwitch from '../../LangSwitch';
 import OrderForm from './OrderForm';
 import { getDict } from '@/lib/i18n';
-import { alternates } from '@/lib/seo';
+import { pageMeta } from '@/lib/seo';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
   const t = getDict(lang);
-  return { title: t.meta.order, description: t.meta.orderDescription, alternates: alternates(lang, '/order') };
+  return pageMeta(lang, '/order', t.meta.order, t.meta.orderDescription);
 }
 
 const clip = (v) => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim().slice(0, 60) : '');
