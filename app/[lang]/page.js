@@ -3,7 +3,7 @@ import Logo from '../Logo';
 import SiteFooter from '../SiteFooter';
 import LangSwitch from '../LangSwitch';
 import PlaceInput from '../PlaceInput';
-import { BRAND, CANONICAL, CONTACT_EMAIL, PRICES } from '@/lib/config';
+import { BRAND, CANONICAL, CONTACT_EMAIL, LEGAL_NAME, PRICES } from '@/lib/config';
 import { getDict } from '@/lib/i18n';
 import { COUNTRIES } from '@/lib/countries';
 import { ORG_ID, SITE_ID, faqPage, ldJson } from '@/lib/seo';
@@ -26,7 +26,7 @@ function jsonLd(t, lang) {
   const url = `${CANONICAL}/${lang}`;
   return [
     {
-      '@type': 'Organization', '@id': ORG_ID, name: BRAND, url: CANONICAL, logo: `${CANONICAL}/logo.png`, email: CONTACT_EMAIL,
+      '@type': 'Organization', '@id': ORG_ID, name: BRAND, legalName: LEGAL_NAME, url: CANONICAL, logo: `${CANONICAL}/logo.png`, email: CONTACT_EMAIL,
       contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['English', 'Spanish'] },
     },
     { '@type': 'WebSite', '@id': SITE_ID, name: BRAND, url: CANONICAL, publisher: { '@id': ORG_ID }, inLanguage: ['en', 'es'] },
