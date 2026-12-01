@@ -3,7 +3,7 @@ import { calcTotal } from '@/lib/config';
 import { getDict, isLocale, DEFAULT_LOCALE } from '@/lib/i18n';
 import { parseOrder } from '@/lib/validate';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
-import { duffelEnabled, resolvePlace } from '@/lib/duffel';
+import { duffelEnabled, resolvePlace, isTestToken } from '@/lib/duffel';
 
 // Crea una sesión de Stripe Checkout. El precio se calcula aquí (servidor), no en el navegador.
 // Variables de entorno: STRIPE_SECRET_KEY (obligatoria para cobrar), SITE_URL (recomendada).
@@ -23,6 +23,12 @@ export async function POST(req) {
 
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return json({ error: L.errors.paymentsOff }, 503);
+  // Seguridad: en modo prueba nadie de fuera debe poder "pagar" (recibiría un PNR de prueba que no sirve).
+  // Para probar, pon ALLOW_TEST_CHECKOUT=1 en Vercel y quítalo después.
+  const stripeTest = key.startsWith('sk_test_') || key.startsWith('rk_test_');
+  if (stripeTest && process.env.ALLOW_TEST_CHECKOUT !== '1') return json({ error: L.errors.paymentsOff }, 503);
+  // Stripe y Duffel tienen que estar en el mismo modo (los dos de prueba o los dos reales).
+  if (duffelEnabled() && stripeTest !== isTestToken()) { console.error('MODOS_MEZCLADOS stripe_test=%s duffel_test=%s', stripeTest, isTestToken()); return json({ error: L.errors.paymentsOff }, 503); }
 
   const raw = await req.text();
   if (raw.length > MAX_BODY) return json({ error: L.errors.tooLarge }, 413);
