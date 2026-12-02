@@ -3,7 +3,11 @@ import { calcTotal } from '@/lib/config';
 import { getDict, isLocale, DEFAULT_LOCALE } from '@/lib/i18n';
 import { parseOrder } from '@/lib/validate';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
-import { duffelEnabled, resolvePlace, isTestToken } from '@/lib/duffel';
+import crypto from 'node:crypto';
+import { duffelEnabled, resolvePlace } from '@/lib/duffel';
+import { paymentMethods } from '@/lib/payments';
+import { createInvoice, npSandbox } from '@/lib/nowpayments';
+import { createOrder, setProviderRef } from '@/lib/db';
 
 // Crea una sesión de Stripe Checkout. El precio se calcula aquí (servidor), no en el navegador.
 // Variables de entorno: STRIPE_SECRET_KEY (obligatoria para cobrar), SITE_URL (recomendada).
@@ -21,20 +25,16 @@ export async function POST(req) {
   if (!(req.headers.get('content-type') || '').includes('application/json')) return json({ error: L.errors.invalid }, 415);
   if (!rateLimit(`checkout:${clientIp(req)}`, { limit: 10, windowMs: 60_000 })) return json({ error: L.errors.tooMany }, 429);
 
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return json({ error: L.errors.paymentsOff }, 503);
-  // Seguridad: en modo prueba nadie de fuera debe poder "pagar" (recibiría un PNR de prueba que no sirve).
-  // Para probar, pon ALLOW_TEST_CHECKOUT=1 en Vercel y quítalo después.
-  const stripeTest = key.startsWith('sk_test_') || key.startsWith('rk_test_');
-  if (stripeTest && process.env.ALLOW_TEST_CHECKOUT !== '1') return json({ error: L.errors.paymentsOff }, 503);
-  // Stripe y Duffel tienen que estar en el mismo modo (los dos de prueba o los dos reales).
-  if (duffelEnabled() && stripeTest !== isTestToken()) { console.error('MODOS_MEZCLADOS stripe_test=%s duffel_test=%s', stripeTest, isTestToken()); return json({ error: L.errors.paymentsOff }, 503); }
+  const methods = paymentMethods();
+  if (!methods.card && !methods.crypto) return json({ error: L.errors.paymentsOff }, 503);
 
   const raw = await req.text();
   if (raw.length > MAX_BODY) return json({ error: L.errors.tooLarge }, 413);
   let b;
   try { b = JSON.parse(raw); } catch { return json({ error: L.errors.invalid }, 400); }
 
+  const method = b?.method === 'crypto' ? 'crypto' : 'card';
+  if (!methods[method]) return json({ error: L.errors.paymentsOff }, 503);
   const lang = isLocale(b?.lang) ? b.lang : L.lang;
   L = getDict(lang);
   const { order: o, error } = parseOrder(b, lang);
@@ -52,6 +52,30 @@ export async function POST(req) {
   const total = calcTotal(o);
   const desc = L.checkout.desc(o);
 
+  const meta = {
+    tipo: o.round ? 'ida-y-vuelta' : 'solo-ida', desde: o.from, hacia: o.to, desde_iata: iata.from, hacia_iata: iata.to, salida: o.dep, regreso: o.ret,
+    idioma: lang, activar: o.later ? o.act : 'inmediato', flexible: o.flex ? 'si' : 'no', pasajeros: String(o.pax), whatsapp: o.wa,
+  };
+  // Formato: nombre | apellido | nacionalidad | nacimiento | sexo  (lo lee el webhook para crear la reserva)
+  o.people.forEach((p, i) => { meta[`pax${i + 1}`] = [p.first, p.last, p.nat, p.born, p.gender].join(' | ').slice(0, 500); });
+
+  if (method === 'crypto') {
+    const id = `np_${crypto.randomBytes(12).toString('hex')}`;
+    try {
+      await createOrder({ id, provider: 'nowpayments', livemode: !npSandbox(), email: o.email, amountUsd: total, metadata: meta });
+      const inv = await createInvoice({
+        orderId: id, amountUsd: total, description: `${L.checkout.product} · ${desc}`,
+        ipnUrl: `${site}/api/nowpayments-webhook`, successUrl: `${site}/${lang}/thanks?order=${id}`, cancelUrl: `${site}/${lang}/order`,
+      });
+      await setProviderRef(id, inv.id);
+      return json({ url: inv.url }, 200);
+    } catch (e) {
+      console.error('NOWPAYMENTS_ERROR', id, e.message);
+      return json({ error: L.errors.stripeFail }, 502);
+    }
+  }
+
+  const key = process.env.STRIPE_SECRET_KEY;
   const form = new URLSearchParams();
   form.set('mode', 'payment');
   form.set('success_url', `${site}/${lang}/thanks?session_id={CHECKOUT_SESSION_ID}`);
@@ -64,12 +88,6 @@ export async function POST(req) {
   form.set('line_items[0][price_data][unit_amount]', String(total * 100));
   form.set('line_items[0][price_data][product_data][name]', L.checkout.product);
   form.set('line_items[0][price_data][product_data][description]', desc.slice(0, 300));
-  const meta = {
-    tipo: o.round ? 'ida-y-vuelta' : 'solo-ida', desde: o.from, hacia: o.to, desde_iata: iata.from, hacia_iata: iata.to, salida: o.dep, regreso: o.ret,
-    idioma: lang, activar: o.later ? o.act : 'inmediato', flexible: o.flex ? 'si' : 'no', pasajeros: String(o.pax), whatsapp: o.wa,
-  };
-  // Formato: nombre | apellido | nacionalidad | nacimiento | sexo  (lo lee el webhook para crear la reserva)
-  o.people.forEach((p, i) => { meta[`pax${i + 1}`] = [p.first, p.last, p.nat, p.born, p.gender].join(' | ').slice(0, 500); });
   for (const [k, v] of Object.entries(meta)) form.set(`metadata[${k}]`, String(v));
 
   let r, data;
