@@ -1,6 +1,6 @@
 // Pruebas de seguridad. Unidades + integración contra un servidor en marcha.
 // Uso: BASE_URL=http://localhost:3000 STRIPE_WEBHOOK_SECRET=whsec_prueba npm test
-// (el servidor debe arrancar con el mismo STRIPE_WEBHOOK_SECRET y con STRIPE_SECRET_KEY=sk_test_falsa)
+// (el servidor debe arrancar con el mismo STRIPE_WEBHOOK_SECRET y con STRIPE_SECRET_KEY=sk_test_falsa y ALLOW_TEST_CHECKOUT=1)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

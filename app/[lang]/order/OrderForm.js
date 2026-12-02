@@ -15,7 +15,7 @@ function fmtDate(iso, locale) {
   return new Date(y, m - 1, d).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export default function OrderForm({ lang, initialRound, initialFrom = '', initialTo = '' }) {
+export default function OrderForm({ lang, initialRound, initialFrom = '', initialTo = '', methods = { card: true, crypto: false } }) {
   const t = getDict(lang);
   const T = t.order;
   const fd = (iso) => fmtDate(iso, t.dateLocale);
@@ -25,6 +25,7 @@ export default function OrderForm({ lang, initialRound, initialFrom = '', initia
   const [error, setError] = useState('');
   const [bad, setBad] = useState(''); // id del campo con error
   const [loading, setLoading] = useState(false);
+  const [method, setMethod] = useState(methods.card || !methods.crypto ? 'card' : 'crypto');
   const [restored, setRestored] = useState(false);
   const headingRef = useRef(null);
   const firstRender = useRef(true);
@@ -105,7 +106,7 @@ export default function OrderForm({ lang, initialRound, initialFrom = '', initia
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, pax, people: people.slice(0, pax), lang }),
+        body: JSON.stringify({ ...f, pax, people: people.slice(0, pax), lang, method }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || T.err.pay);
@@ -195,7 +196,7 @@ export default function OrderForm({ lang, initialRound, initialFrom = '', initia
             <>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <h1 ref={headingRef} tabIndex={-1} className="step-h">{T.s3.h}</h1>
-                <p style={{ color: 'var(--muted)', lineHeight: 1.5 }}>{T.s3.p}</p>
+                <p style={{ color: 'var(--muted)', lineHeight: 1.5 }}>{method === 'crypto' ? T.s3.pCrypto : T.s3.p}</p>
               </div>
               <dl className="review">
                 {[
@@ -215,7 +216,13 @@ export default function OrderForm({ lang, initialRound, initialFrom = '', initia
                 <input {...a('terms')} type="checkbox" checked={f.terms} onChange={set('terms')} />
                 <label htmlFor="terms">{T.s3.terms[0]}<strong>{T.s3.terms[1]}</strong>{T.s3.terms[2]}</label>
               </div>
-              <p className="small">{T.s3.payNote}</p>
+              {methods.card && methods.crypto && (
+                <div className="seg" role="group" aria-label={T.s3.method} style={{ '--i': method === 'crypto' ? 1 : 0 }}>
+                  <button type="button" aria-pressed={method === 'card'} onClick={() => setMethod('card')}>{T.s3.card}</button>
+                  <button type="button" aria-pressed={method === 'crypto'} onClick={() => setMethod('crypto')}>{T.s3.crypto}</button>
+                </div>
+              )}
+              <p className="small">{method === 'crypto' ? T.s3.payNoteCrypto : T.s3.payNote}</p>
             </>
           )}
 

@@ -3,6 +3,7 @@ import Logo from '../../Logo';
 import { CONTACT_EMAIL } from '@/lib/config';
 import { getDict } from '@/lib/i18n';
 import ClearOrder from './ClearOrder';
+import { getOrder, dbEnabled } from '@/lib/db';
 
 export async function generateMetadata({ params }) {
   const { lang } = await params;
@@ -25,6 +26,17 @@ async function getStatus(id) {
   } catch { return { state: 'unknown' }; }
 }
 
+// Pedido pagado con cripto: el estado vive en nuestra base de datos (lo actualiza el aviso de NOWPayments).
+async function getCryptoStatus(id) {
+  if (!dbEnabled() || typeof id !== 'string' || !/^np_[0-9a-f]{24}$/.test(id)) return { state: 'unknown' };
+  try {
+    const row = await getOrder(id);
+    if (!row) return { state: 'unknown' };
+    if (['paid', 'fulfilled'].includes(row.status)) return { state: 'paid', ref: id.slice(-8).toUpperCase() };
+    return { state: 'crypto' };
+  } catch { return { state: 'unknown' }; }
+}
+
 const Tick = () => (<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>);
 const Clock = () => (<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
 
@@ -32,7 +44,7 @@ export default async function Thanks({ params, searchParams }) {
   const { lang } = await params;
   const T = getDict(lang).thanks;
   const sp = await searchParams;
-  const st = await getStatus(sp?.session_id);
+  const st = sp?.order ? await getCryptoStatus(sp.order) : await getStatus(sp?.session_id);
   const paid = st.state === 'paid';
   const copy = T[st.state];
 
@@ -51,7 +63,7 @@ export default async function Thanks({ params, searchParams }) {
             </ol>
           )}
           <p className="small" style={{ fontSize: '.95rem' }}>{T.help} <a href={`mailto:${CONTACT_EMAIL}`}>{T.write}</a>.</p>
-          {paid && <ClearOrder />}
+          {(paid || st.state === 'crypto') && <ClearOrder />}
           <Link href={`/${lang}`} className="btn btn-dark" style={{ marginTop: 8 }}>{T.home}</Link>
         </section>
       </main>
