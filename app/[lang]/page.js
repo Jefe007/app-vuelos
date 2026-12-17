@@ -3,7 +3,7 @@ import Logo from '../Logo';
 import SiteFooter from '../SiteFooter';
 import LangSwitch from '../LangSwitch';
 import PlaceInput from '../PlaceInput';
-import { BRAND, CANONICAL, CONTACT_EMAIL, LEGAL_NAME, PRICES } from '@/lib/config';
+import { BOOKINGS_OPEN, BRAND, CANONICAL, CONTACT_EMAIL, LEGAL_NAME, PRICES } from '@/lib/config';
 import { getDict } from '@/lib/i18n';
 import { COUNTRIES } from '@/lib/countries';
 import { ORG_ID, SITE_ID, faqPage, ldJson } from '@/lib/seo';
@@ -66,6 +66,7 @@ export default async function Home({ params }) {
         </div>
       </header>
 
+      {!BOOKINGS_OPEN && <p className="paused-bar" role="status"><span className="wrap">{t.paused.banner}</span></p>}
       <main>
         <section className="hero">
           <div className="wrap hero-grid">

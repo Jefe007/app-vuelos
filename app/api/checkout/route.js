@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { calcTotal } from '@/lib/config';
+import { BOOKINGS_OPEN, calcTotal } from '@/lib/config';
 import { getDict, isLocale, DEFAULT_LOCALE } from '@/lib/i18n';
 import { parseOrder } from '@/lib/validate';
 import { rateLimit, clientIp } from '@/lib/ratelimit';
@@ -14,6 +14,8 @@ export async function POST(req) {
   // Idioma del pedido: lo manda el formulario; si no, el del enlace de origen.
   const refLang = (req.headers.get('referer') || '').match(/^https?:\/\/[^/]+\/(en|es)(\/|$)/)?.[1];
   let L = getDict(refLang || DEFAULT_LOCALE);
+  // Ventas pausadas: no se crea ninguna sesión de pago, venga de donde venga la petición.
+  if (!BOOKINGS_OPEN) return json({ error: L.errors.paused }, 503);
   // Solo aceptar peticiones desde nuestro propio sitio.
   const origin = req.headers.get('origin');
   const site = process.env.SITE_URL || new URL(req.url).origin;
